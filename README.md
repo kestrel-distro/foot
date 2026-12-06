@@ -1,20 +1,25 @@
 # Kestrel fork: `foot-kestrel`
 
-Kestrel's terminal is this fork. It keeps foot's engine and adds the pieces the
-distribution needs:
+Kestrel's terminal is this fork, pinned at **1.28.0**. The only source difference
+is the per-task scheduling hint: `kestrel_hint.c` is compiled into the main,
+client, render and spawn paths so a terminal, its render threads and the
+processes it spawns carry the same class hint into `scx_kestrel`. On a stock
+kernel the flag is rejected and the calls are no-ops.
+[`README.kestrel.md`](README.kestrel.md) has the file-by-file detail.
 
-- `kestrel_hint.c` is compiled into the main, client, render and spawn paths and
-  sets the per-task scheduling hint (`sched_setattr(2)`, flag `1ULL << 40`), so
-  a terminal, its render threads and the processes it spawns carry the same
-  class hint into `scx_kestrel`.
-- `packaging/arch` builds `foot-kestrel`, which `provides`/`conflicts` `foot`
-  and drops the bundled terminfo; the Kestrel package is built from source at
-  ISO time and served from `[kestrel]` afterwards.
-- The distribution runs one `foot --server` in `kestrel-term.slice` and opens
-  windows through `kestrel-footclient`, which passes the active theme palette as
-  `-o` overrides. A server never re-reads `foot.ini`, so without the wrapper a
-  window opened after a theme switch would keep the server's startup palette.
-- Terminals run fish; `fastfetch` runs once at the top of each new window.
+Around the fork, the distribution does three things:
+
+- `packaging/arch` builds `foot-kestrel`, which `provides`/`conflicts` `foot` and
+  does not ship terminfo entries (`foot-terminfo` owns those). It is built from
+  source at ISO time and served from `[kestrel]` afterwards.
+- one `foot --server` runs in `kestrel-term.slice`, and windows open through
+  `kestrel-footclient`, which passes the active theme palette as `-o` overrides.
+  A server never re-reads `foot.ini`, so without the wrapper a window opened
+  after a theme switch would keep the server's startup palette.
+- terminals run fish, and `fastfetch` runs once at the top of each new window.
+
+`kestrel-term.slice` and the hint both classify foot as `term`: the cgroup is the
+primary path, the hint is the app-level fallback.
 
 Upstream foot README follows.
 
